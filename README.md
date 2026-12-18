@@ -1,4 +1,4 @@
-# Goldstar Goal Rush — NFL Edition (v2)
+# Goldstar Goal Rush — NFL Edition (v3)
 
 A mobile-first HTML5 football game for **Goldstar × Nepal Football League**.
 Pick your club, put your name on the shirt, lace up a pair of Goldstar boots and take free kicks in your club's own home stadium against a rival keeper and wall.
@@ -28,13 +28,22 @@ It's pure static HTML/CSS/JS with no build step, no server and no frameworks. Ev
 | `js/config.js` → `clubs` | **Check every club's kit colours, pattern and stadium name** against official info |
 | `js/config.js` → `shoes` | Boot names, stats, star prices; add `url` to link each boot to its product page |
 | `js/config.js` → `events` | Your real matchday / festival dates (2× points + night stadium) |
-| `assets/svg/logo-goldstar.svg`, `logo-nfl.svg` | **Replace with official logo files** (same filenames). The included ones are placeholders. |
+| `assets/svg/logo-goldstar.svg` | **Replace with the official Goldstar logo** (same filename). The NFL logo and all club crests are the official files you supplied (`assets/logos/`). |
+| `js/config.js` → `events` | The sample "MATCHDAY MADNESS" runs 19–20 Dec 2026 (2× points, night stadium). Change or delete it. |
 | `index.html` `<head>` | Paste Google Analytics and/or Meta Pixel |
 
 ## 3. What's in the game
 
+**v3 additions**
+- **Official crests** for 12 clubs (`assets/logos/<club-id>.png`), shown on the giant stand banner, crest flags, roof fascia, LED boards, scoreboard (home & away), VS intro, club picker, profile and share card. Add a club by dropping its PNG there and adding an entry in `config.js`. Set `active: false` to hide one.
+- **Kits from your jersey photos without sponsors**: Lalitpur City (red/black stripes, gold trim), Butwal Lumbini (maroon motif, gold trim), Biratnagar City (blue with orange chevrons), Pokhara Thunders (blue with sky yoke), FC Chitwan (blue, white trim). Clubs without a photo use their crest colours.
+- **Change boots mid-match** (BOOTS button, bottom-left, between kicks). The new **Accuracy** stat pulls shots that would just miss past the post or bar into the corner, reduces wind and makes height easier.
+- **Scratch-to-reveal coupon**: a gold foil card you rub off with your finger; Copy and Save unlock after the reveal.
+- **Stadium sound**: a pea-whistle before every kick and at full time, a crowd bed (rumble, murmur, dhol drums, clap chants, fan whistles, horns), an "AAAH" roar with applause, horns and a chant on goals, "OOH" on the woodwork, groans on misses, fireworks.
+- **Goal celebrations**: jump, airplane run, fist pump and knee slide (random), with fireworks, pyro flames on the stand, crowd jumping and a GOAL! flash on the scoreboard.
+
 **Team-wise environment**
-- 10 clubs, each with its **own home stadium**: city skyline and landmarks (Kathmandu has Dharahara and a pagoda, Pokhara has Machhapuchhre, Butwal has a stupa, Jhapa has Kanchenjunga and tea gardens, Lalitpur has a shikhara temple, Dharan and Birgunj have clock towers, Chitwan has jungle hills…), crowd in club colours, a **card display spelling the club code**, waving fan flags, club banners, the LED band and a live stadium scoreboard.
+- 12 clubs, each with its **own home stadium**: city skyline and landmarks (Kathmandu has Dharahara and a pagoda, Pokhara has Machhapuchhre, Butwal has a stupa, Jhapa has Kanchenjunga and tea gardens, Lalitpur has a shikhara temple, Dharan and Birgunj have clock towers, Chitwan has jungle hills…), crowd in club colours, a **card display spelling the club code**, waving fan flags, club banners, the LED band and a live stadium scoreboard.
 - Each match draws a **rival club**: their keeper and defensive wall wear the rival kit, and away fans sit in their own section.
 - **Day / dusk / night** follows the real clock in Nepal (or set it in Settings). Night gives floodlight glow and phone torches in the stands. Event days are forced to night.
 
@@ -91,7 +100,8 @@ js/game.js            camera, physics, keeper AI, wall, input, effects
 js/audio.js           all sounds, synthesized live (no audio files)
 js/app.js             screens, stars, locker, rewards, tasks, sharing, settings
 assets/svg/           ball, keeper + dive, wall defender (recoloured per rival), target,
-                      logos, title, golden boot, shoes/ (6 Goldstar boots)
+                      Goldstar logo, title, golden boot, shoes/ (6 Goldstar boots)
+assets/logos/         official club crests + NFL logo (PNG, transparent)
 assets/icons/         UI icon set (SVG), favicon, app icons
 assets/img/           your stadium & shoe photos, og-image.png
 assets/fonts/         Anton + Inter (self-hosted, SIL OFL)
@@ -99,4 +109,4 @@ MARKETING-PLAYBOOK.md launch & growth plan
 ```
 
 ## 6. Analytics events
-`game_start` (club, rival, shoe, event), `goal`, `game_over`, `coupon_unlocked`, `task_open`, `task_done`, `coupon_upgraded`, `coupon_saved`, `showroom_click`, `share`, `club_select`, `shoe_unlock`, `shoe_equip`, `lead_submitted`.
+`game_start` (club, rival, shoe, event), `goal`, `coupon_revealed`, `game_over`, `coupon_unlocked`, `task_open`, `task_done`, `coupon_upgraded`, `coupon_saved`, `showroom_click`, `share`, `club_select`, `shoe_unlock`, `shoe_equip`, `lead_submitted`.

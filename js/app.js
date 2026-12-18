@@ -3,6 +3,7 @@
    ========================================================================= */
 (function () {
   const CFG = window.GAME_CONFIG;
+  CFG.clubs = CFG.clubs.filter((c) => c.active !== false);
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const STORE = "gsnfl_goalrush_v2";
@@ -81,14 +82,19 @@
   const IMG = {};
   const SRC = {
     ball: "assets/svg/ball.svg", target: "assets/svg/target.svg", logoGs: "assets/svg/logo-goldstar.svg", logoNfl: "assets/svg/logo-nfl.svg",
+    nfl: "assets/logos/nfl.png",
     title: "assets/svg/title-goal-rush.svg", shoePhoto: "assets/img/goldstar-shoe.jpg", stadiumPhoto: "assets/img/stadium-dusk.jpg", bootGold: "assets/svg/boot-golden.svg",
   };
   CFG.shoes.forEach((s) => (SRC["shoe_" + s.id] = `assets/svg/shoes/${s.id}.svg`));
+  CFG.clubs.forEach((c) => (SRC["logo_" + c.id] = `assets/logos/${c.id}.png`));
+  const logoSrc = (c) => `assets/logos/${c.id}.png`;
+  const logoTag = (c, cls) => `<img class="${cls || "crest"}" src="${logoSrc(c)}" alt="${esc(c.name)} logo">`;
   async function loadAll() {
     const keys = Object.keys(SRC); let done = 0;
     const tick = () => { done++; $("#load-fill").style.width = Math.round((done / (keys.length + 2)) * 100) + "%"; };
     await Promise.all(keys.map((k) => Art.loadImg(SRC[k]).then((i) => { IMG[k] = i; tick(); })));
     try { await Promise.all([document.fonts.load("40px Anton"), document.fonts.load("800 20px Inter")]); } catch (e) {} tick();
+    CFG.clubs.forEach((c) => (c.logoImg = IMG["logo_" + c.id]));
   }
 
   /* ---------------- scene / environment ---------------- */
@@ -128,6 +134,8 @@
       if (shot.wallN) bits.push("WALL \u00d7" + shot.wallN + (shot.jump ? " JUMPING" : ""));
       if (shot.target) bits.push("TARGET +250");
       $("#shot-info").textContent = bits.join("  \u00b7  ");
+      setTimeout(() => Game.isPlaying() && SFX.whistle(1), 350);
+      updateShoeBtn();
     },
     onResult(info, s) {
       window.__lastResult = info.type;
@@ -167,8 +175,8 @@
     const c = club();
     $("#intro-stadium").textContent = c.stadium.toUpperCase();
     $("#intro-home").textContent = c.name; $("#intro-away").textContent = rival.name;
-    $("#intro-home-kit").innerHTML = Art.jerseySVG(c, { size: 76, number: st.number, name: look().name });
-    $("#intro-away-kit").innerHTML = Art.jerseySVG(rival, { size: 76 });
+    $("#intro-home-kit").innerHTML = logoTag(c, "intro-crest");
+    $("#intro-away-kit").innerHTML = logoTag(rival, "intro-crest");
     $("#intro-sub").textContent = ev ? `${ev.name} \u00b7 ${ev.multiplier}\u00d7 POINTS` : unlocked() ? "Earn stars for new boots" : `Score ${CFG.goalsToUnlock} goals to win ${CFG.baseDiscount}% OFF`;
     const intro = $("#intro"); intro.hidden = false; intro.style.animation = "none"; void intro.offsetWidth; intro.style.animation = "";
     SFX.whistle(1); if (st.settings.crowd) SFX.startCrowd();
@@ -183,7 +191,7 @@
     if (s.goals >= 10) st.stars += CFG.stars.perfectRun;
     save(); lastRun = Object.assign({}, s);
     const c = club();
-    $("#go-home").innerHTML = Art.jerseySVG(c, { size: 26 }) + c.short; $("#go-away").innerHTML = rival.short + Art.jerseySVG(rival, { size: 26 });
+    $("#go-home").innerHTML = logoTag(c, "board-crest") + c.short; $("#go-away").innerHTML = rival.short + logoTag(rival, "board-crest");
     $("#go-line").textContent = s.goals + " - " + s.saves;
     $("#go-score").textContent = fmt(s.score); $("#go-goals").textContent = s.goals; $("#go-streak").textContent = s.bestStreak;
     $("#go-stars").textContent = "+" + ((s.stars || 0) + (s.goals >= 10 ? CFG.stars.perfectRun : 0));
@@ -219,7 +227,7 @@
   }
   function renderHome() {
     const c = club(), ev = activeEvent();
-    $("#profile").innerHTML = Art.jerseySVG(c, { size: 46, number: st.number, name: look().name }) + `<span><b>${esc(look().name)} #${st.number}</b><small>${c.name}</small></span>`;
+    $("#profile").innerHTML = logoTag(c, "profile-crest") + `<span><b>${esc(look().name)} #${st.number}</b><small>${c.name}</small></span>` + Art.jerseySVG(c, { size: 40, number: st.number, name: look().name });
     $$("#stars-count, .stars-mirror").forEach((e) => (e.textContent = fmt(st.stars)));
     $("#event-banner").hidden = !ev; if (ev) $("#event-banner").innerHTML = `${icon("bolt")} ${ev.name} \u00b7 ${ev.multiplier}\u00d7 POINTS TODAY`;
     const ch = challenge(); $("#challenge-banner").hidden = !ch;
@@ -238,17 +246,20 @@
   /* ---------------- club & kit ---------------- */
   function renderKit() {
     const c = club();
-    $("#kit-preview").innerHTML = Art.jerseySVG(c, { size: 130, number: st.number, name: look().name });
+    $("#kit-preview").innerHTML = kitPair(c);
     $("#kit-name").value = st.name; $("#kit-number").value = st.number;
     $("#skin-row").innerHTML = SKINS.map((s, i) => `<button style="background:${s}" class="${i === st.skin ? "sel" : ""}" data-skin="${i}" aria-label="Skin tone ${i + 1}"></button>`).join("");
-    $("#club-grid").innerHTML = CFG.clubs.map((k) => `<button class="club ${k.id === c.id && st.club ? "sel" : ""}" data-club="${k.id}">${Art.jerseySVG(k, { size: 40 })}<span><b>${k.name}</b><small>${k.stadium}</small></span></button>`).join("");
+    $("#club-grid").innerHTML = CFG.clubs.map((k) => `<button class="club ${k.id === c.id && st.club ? "sel" : ""}" data-club="${k.id}">${logoTag(k, "club-crest")}<span><b>${k.name}</b><small>${k.stadium}</small></span>${Art.jerseySVG(k, { size: 34, front: true })}</button>`).join("");
+  }
+  function kitPair(c) {
+    return `<div class="kp"><span>FRONT</span>${Art.jerseySVG(c, { size: 120, front: true, logo: logoSrc(c) })}</div><div class="kp"><span>BACK</span>${Art.jerseySVG(c, { size: 120, number: st.number, name: look().name })}</div>`;
   }
   let kitTimer = 0;
   function kitChanged() {
     st.name = $("#kit-name").value.toUpperCase().replace(/[^A-Z .'-]/g, "").slice(0, 12);
     st.number = Math.max(1, Math.min(99, parseInt($("#kit-number").value, 10) || 10));
     save();
-    $("#kit-preview").innerHTML = Art.jerseySVG(club(), { size: 130, number: st.number, name: look().name });
+    $("#kit-preview").innerHTML = kitPair(club());
     Game.setLook(look()); clearTimeout(kitTimer); kitTimer = setTimeout(renderHome, 200);
   }
 
@@ -268,7 +279,7 @@
       return `<div class="shoe-card ${eq ? "equipped" : ""} ${own || viaTasks ? "" : "locked"}">${badge}
         <img class="shoe-img" src="assets/svg/shoes/${s.id}.svg" alt="${s.name}">
         <h3>${s.name}</h3><p class="tag">${s.tag}</p>
-        <div class="stat"><span>POWER</span>${bars(s.power)}</div><div class="stat"><span>CURVE</span>${bars(s.curve)}</div><div class="stat"><span>CONTROL</span>${bars(s.control)}</div>
+        <div class="stat"><span>POWER</span>${bars(s.power)}</div><div class="stat"><span>CURVE</span>${bars(s.curve)}</div><div class="stat"><span>ACCURACY</span>${bars(s.accuracy || s.control)}</div>
         ${btn}${s.url ? `<a class="shop" href="${s.url}" target="_blank" rel="noopener">See it at Goldstar \u2192</a>` : ""}</div>`;
     }).join("");
     $("#shoe-dots").innerHTML = CFG.shoes.map((s, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("");
@@ -309,6 +320,7 @@
       $("#coupon-pct").textContent = discount() + "%"; $("#coupon-code").textContent = couponCode();
       $("#coupon-valid").textContent = new Date(CFG.couponValidUntil + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
       $("#ticket").classList.toggle("upgraded", allTasksDone()); $("#ticket").classList.toggle("fresh", !!fresh);
+      setupScratch();
     }
     const t = st.tasks, done = [t.facebook, t.instagram, t.share].filter(Boolean).length;
     $("#tasks-fill").style.width = (done / 3) * 100 + "%"; $("#tasks-count").textContent = `${done}/3 done`;
@@ -383,10 +395,11 @@
     const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350; const c = cv.getContext("2d"), cl = club();
     cover(c, IMG.stadiumPhoto, 0, 0, 1080, 1350);
     const g = c.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, "rgba(15,31,61,.5)"); g.addColorStop(0.5, "rgba(15,31,61,.78)"); g.addColorStop(1, "rgba(15,31,61,.97)"); c.fillStyle = g; c.fillRect(0, 0, 1080, 1350);
-    c.drawImage(IMG.logoGs, 60, 60, 360, 360 * IMG.logoGs.naturalHeight / IMG.logoGs.naturalWidth || 100); c.drawImage(IMG.logoNfl, 900, 46, 130, 121);
+    c.drawImage(IMG.logoGs, 60, 60, 360, 360 * IMG.logoGs.naturalHeight / IMG.logoGs.naturalWidth || 100); c.drawImage(IMG.nfl, 700, 62, 320, 99);
     c.drawImage(IMG.title, 160, 200, 760, 241);
     const jer = await svgImg(Art.jerseySVG(cl, { size: 300, number: st.number, name: look().name }));
-    try { c.drawImage(jer, 390, 470, 300, 300); } catch (e) {}
+    try { c.drawImage(jer, 470, 470, 300, 300); } catch (e) {}
+    const lg = cl.logoImg; if (lg && lg.naturalWidth) { const sc = Math.min(220 / lg.naturalWidth, 220 / lg.naturalHeight); c.drawImage(lg, 330 - lg.naturalWidth * sc / 2, 620 - lg.naturalHeight * sc / 2, lg.naturalWidth * sc, lg.naturalHeight * sc); }
     c.textAlign = "center";
     if (shareCtx === "score" && lastRun) {
       c.font = "60px Anton"; c.fillStyle = "#FFD54A"; c.fillText(`I SCORED ${lastRun.goals} GOAL${lastRun.goals === 1 ? "" : "S"}`, 540, 850);
@@ -403,7 +416,7 @@
     const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350; const c = cv.getContext("2d");
     c.fillStyle = "#0F1F3D"; c.fillRect(0, 0, 1080, 1350);
     cover(c, IMG.stadiumPhoto, 0, 0, 1080, 520); c.fillStyle = "rgba(15,31,61,.55)"; c.fillRect(0, 0, 1080, 520);
-    c.drawImage(IMG.logoGs, 60, 60, 360, 360 * IMG.logoGs.naturalHeight / IMG.logoGs.naturalWidth || 100); c.drawImage(IMG.logoNfl, 900, 46, 130, 121);
+    c.drawImage(IMG.logoGs, 60, 60, 360, 360 * IMG.logoGs.naturalHeight / IMG.logoGs.naturalWidth || 100); c.drawImage(IMG.nfl, 700, 62, 320, 99);
     c.textAlign = "center"; c.fillStyle = "#FFD54A"; c.font = "72px Anton"; c.fillText("GOAL RUSH REWARD", 540, 330);
     rr(c, 70, 420, 940, 720, 40); c.fillStyle = "#FFF8E6"; c.fill();
     c.fillStyle = "#D7182A"; rr(c, 70, 420, 940, 300, 40); c.fill(); c.fillRect(70, 600, 940, 120);
@@ -415,6 +428,71 @@
     c.fillStyle = "#fff"; rr(c, 330, 1160, 200, 160, 20); c.fill(); c.drawImage(IMG.shoePhoto, 345, 1160, 170, 160);
     c.textAlign = "left"; c.font = "48px Anton"; c.fillText("GOLDSTAR", 560, 1235); c.font = "600 28px Inter"; c.fillStyle = "#FFD54A"; c.fillText("\u00d7 Nepal Football League", 560, 1280);
     return new Promise((res) => cv.toBlob(res, "image/png"));
+  }
+
+  /* ---------------- scratch-to-reveal coupon ---------------- */
+  const revealed = () => !!(st.coupon && st.coupon.revealed);
+  function scratchFirst() { toast(icon("ticket") + "<span><b>Scratch the gold card</b> to reveal your code</span>"); SFX.denied(); const c = $("#scratch"); if (c) { c.classList.remove("nudge"); void c.offsetWidth; c.classList.add("nudge"); } }
+  function setupScratch() {
+    const wrap = $("#ticket .t-right"); let cvs = $("#scratch");
+    if (revealed()) { if (cvs) cvs.remove(); return; }
+    if (!cvs) { cvs = document.createElement("canvas"); cvs.id = "scratch"; wrap.appendChild(cvs); }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const r = wrap.getBoundingClientRect(); if (!r.width) return;
+      const d = Math.min(2, window.devicePixelRatio || 1), w = r.width, h = r.height;
+      cvs.width = Math.round(w * d); cvs.height = Math.round(h * d);
+      const c = cvs.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0);
+      const g = c.createLinearGradient(0, 0, w, h);
+      [["#b8860b", 0], ["#ffe07a", 0.28], ["#d9a400", 0.5], ["#fff0b0", 0.72], ["#b07d00", 1]].forEach(([col, o]) => g.addColorStop(o, col));
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.fillStyle = "rgba(255,255,255,0.22)";
+      for (let y = 8; y < h; y += 18) for (let x = (y % 36) ? 6 : 15; x < w; x += 18) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 1.6 : 4; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.fill(); }
+      c.fillStyle = "#5a3c00"; c.textAlign = "center"; c.font = "24px Anton, Impact, sans-serif"; c.fillText("SCRATCH HERE", w / 2, h / 2 - 2, w - 16);
+      c.font = "600 11.5px Inter, sans-serif"; c.fillText("rub with your finger", w / 2, h / 2 + 18, w - 16);
+      c.globalCompositeOperation = "destination-out"; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = 30; c.strokeStyle = "#000";
+      let down = false, lp = null, moves = 0, lastSnd = 0;
+      const pos = (e) => { const b = cvs.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+      const rub = (a, b2) => { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke(); if (performance.now() - lastSnd > 70) { SFX.scratch(); haptic(4); lastSnd = performance.now(); } };
+      const check = () => {
+        const data = c.getImageData(0, 0, cvs.width, cvs.height).data; let clear = 0, tot = 0;
+        for (let i = 3; i < data.length; i += 4 * 53) { tot++; if (data[i] < 40) clear++; }
+        if (clear / tot > 0.5) reveal();
+      };
+      const reveal = () => {
+        if (revealed()) return; st.coupon.revealed = true; save();
+        cvs.classList.add("gone"); setTimeout(() => cvs.remove(), 650);
+        SFX.unlock(); haptic([40, 40, 90]); burst($("#ticket")); track("coupon_revealed");
+      };
+      cvs.onpointerdown = (e) => { down = true; lp = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (_) {} rub(lp, [lp[0] + 0.1, lp[1]]); };
+      cvs.onpointermove = (e) => { if (!down) return; const p = pos(e); rub(lp, p); lp = p; if (++moves % 6 === 0) check(); };
+      cvs.onpointerup = cvs.onpointercancel = () => { down = false; check(); };
+    }));
+  }
+  function burst(el) {
+    const cols = ["#F5B800", "#D7182A", "#ffffff", "#1E4FD8", club().shirt];
+    for (let i = 0; i < 40; i++) {
+      const p = document.createElement("i"); p.className = "conf";
+      p.style.cssText = `--x:${(Math.random() - 0.5) * 340}px;--y:${-80 - Math.random() * 220}px;--r:${Math.random() * 720}deg;background:${cols[i % cols.length]};left:${50 + (Math.random() - 0.5) * 30}%;animation-delay:${Math.random() * 0.15}s`;
+      el.appendChild(p); setTimeout(() => p.remove(), 1600);
+    }
+  }
+
+  /* ---------------- boots during the match ---------------- */
+  function updateShoeBtn() { const im = $("#hud-shoe-img"); if (im) im.src = `assets/svg/shoes/${shoe().id}.svg`; }
+  function openBootsSheet() {
+    if (!Game.canSwap()) { toast(icon("shoe") + "<span>Change boots before your next kick</span>"); return; }
+    Game.freeze(true); renderBootsSheet(); openM("m-boots");
+  }
+  function renderBootsSheet() {
+    const el = $("#boot-list"); if (!el) return;
+    $$(".stars-mirror").forEach((e) => (e.textContent = fmt(st.stars)));
+    const mini = (lab, n) => `<span class="mstat"><em>${lab}</em>${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+    el.innerHTML = CFG.shoes.map((s) => {
+      const own = st.owned.includes(s.id) || (s.unlock === "tasks" && allTasksDone()), eq = st.shoe === s.id;
+      const btn = eq ? `<span class="b-eq">${icon("check")} ON</span>` : own ? `<button class="btn btn-gold sm" data-act="equip" data-shoe="${s.id}">WEAR</button>`
+        : `<button class="btn ${st.stars >= s.price ? "btn-primary" : "btn-ghost"} sm" data-act="buy" data-shoe="${s.id}">${st.stars >= s.price ? "" : icon("lock")} ${icon("star")}${s.price}</button>`;
+      return `<div class="boot-row ${eq ? "on" : ""} ${own ? "" : "locked"}"><img src="assets/svg/shoes/${s.id}.svg" alt=""><div class="br-mid"><b>${s.name}</b>${mini("PWR", s.power)}${mini("CRV", s.curve)}${mini("ACC", s.accuracy || s.control)}</div>${btn}</div>`;
+    }).join("");
   }
 
   /* ---------------- settings ---------------- */
@@ -452,15 +530,17 @@
         case "close": {
           const m = b.closest(".modal"); m.classList.remove("open");
           if (m.id === "m-rewards" && holdForCoupon) { holdForCoupon = false; Game.next(); }
+          if (m.id === "m-boots") { Game.freeze(false); break; }
           if (m.id === "m-settings" && $("#m-pause").classList.contains("open")) break;
           renderHome(); break;
         }
         case "boot": if (Game.armPower()) { SFX.powerup(); toast(icon("fire") + "<span><b>Golden Boot ON</b>. The keeper can't stop this one</span>"); } break;
-        case "buy": buyShoe(b.dataset.shoe); break;
-        case "equip": equip(b.dataset.shoe); break;
+        case "buy": buyShoe(b.dataset.shoe); renderBootsSheet(); break;
+        case "equip": equip(b.dataset.shoe); renderBootsSheet(); if ($("#m-boots").classList.contains("open")) { const sh = shoe(); toast(`<img src="assets/svg/shoes/${sh.id}.svg" alt=""><span><b>${sh.name}</b> on. Power ${sh.power} \u00b7 Curve ${sh.curve} \u00b7 Accuracy ${sh.accuracy || sh.control}</span>`); setTimeout(() => { closeM("m-boots"); Game.freeze(false); }, 450); } break;
         case "task": startTask(b.dataset.task); break;
-        case "copy-code": copy(couponCode()).then(() => toast(icon("copy") + "<span>Code copied</span>")); break;
-        case "save-coupon": { const bl = await makeCouponImage(); if (bl) download(bl, `goldstar-coupon-${discount()}.png`); track("coupon_saved"); break; }
+        case "copy-code": if (!revealed()) { scratchFirst(); break; } copy(couponCode()).then(() => toast(icon("copy") + "<span>Code copied</span>")); break;
+        case "boots-ingame": openBootsSheet(); break;
+        case "save-coupon": if (!revealed()) { scratchFirst(); break; } { const bl = await makeCouponImage(); if (bl) download(bl, `goldstar-coupon-${discount()}.png`); track("coupon_saved"); break; }
         case "showroom": window.open(CFG.links.showroomFinder, "_blank", "noopener"); track("showroom_click"); break;
         case "share-score": openShare("score"); break;
         case "share-to": shareTo(b.dataset.ch); break;

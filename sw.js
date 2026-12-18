@@ -1,5 +1,5 @@
 /* Offline support. Bump VERSION every time you deploy changes. */
-const VERSION = "goalrush-v2";
+const VERSION = "goalrush-v3";
 const SHELL = [
   "./",
   "index.html",
@@ -54,13 +54,25 @@ const SHELL = [
   "assets/img/stadium-dusk.jpg",
   "assets/img/stadium-night.jpg",
   "assets/img/stadium-sunset.jpg",
+  "assets/logos/biratnagar.png",
+  "assets/logos/birgunj-allstars.png",
+  "assets/logos/birgunj-united.png",
+  "assets/logos/butwal.png",
+  "assets/logos/chitwan.png",
+  "assets/logos/dhangadhi.png",
+  "assets/logos/dharan.png",
+  "assets/logos/jhapa.png",
+  "assets/logos/karnali.png",
+  "assets/logos/kathmandu.png",
+  "assets/logos/lalitpur.png",
+  "assets/logos/nfl.png",
+  "assets/logos/pokhara.png",
   "assets/svg/ball.svg",
   "assets/svg/boot-golden.svg",
   "assets/svg/defender.svg",
   "assets/svg/keeper-dive.svg",
   "assets/svg/keeper.svg",
   "assets/svg/logo-goldstar.svg",
-  "assets/svg/logo-nfl.svg",
   "assets/svg/shoes/himal.svg",
   "assets/svg/shoes/legend.svg",
   "assets/svg/shoes/nepal.svg",

@@ -33,9 +33,9 @@
 
   /* ---------------- kit pattern (on any clipped path) ---------------- */
   A.kitFill = function (c, kit, x, y, w, h, mirror) {
+    const st = kit.stripe || kit.trim, ac = kit.accent || st, p = kit.pattern;
     c.fillStyle = kit.shirt; c.fillRect(x, y, w, h);
-    c.fillStyle = kit.trim;
-    const p = kit.pattern;
+    c.fillStyle = st;
     if (p === "stripes") { const n = 7, sw = w / n; for (let i = 1; i < n; i += 2) c.fillRect(x + i * sw, y, sw, h); }
     else if (p === "pinstripe") { const n = 10, sw = w / n; for (let i = 1; i < n; i++) c.fillRect(x + i * sw - w * 0.008, y, w * 0.016, h); }
     else if (p === "hoops") { const n = 7, sh = h / n; for (let i = 1; i < n; i += 2) c.fillRect(x, y + i * sh, w, sh); }
@@ -45,37 +45,62 @@
       c.moveTo(x0, y + h * 0.05); c.lineTo(x0 + s * w * 0.28, y); c.lineTo(x0 + s * w * 1.05, y + h * 0.78); c.lineTo(x0 + s * w * 1.05, y + h * 1.05); c.closePath(); c.fill();
     } else if (p === "chevron") {
       c.beginPath(); c.moveTo(x, y + h * 0.18); c.lineTo(x + w / 2, y + h * 0.42); c.lineTo(x + w, y + h * 0.18); c.lineTo(x + w, y + h * 0.33); c.lineTo(x + w / 2, y + h * 0.57); c.lineTo(x, y + h * 0.33); c.closePath(); c.fill();
+    } else if (p === "tonal") {
+      c.strokeStyle = st; c.lineWidth = Math.max(1, w * 0.018); const g = w / 5;
+      for (let yy = y; yy < y + h + g; yy += g) for (let xx = x + ((Math.round((yy - y) / g) % 2) * g) / 2; xx < x + w + g; xx += g) {
+        c.beginPath(); c.moveTo(xx, yy - g * 0.32); c.lineTo(xx + g * 0.32, yy); c.lineTo(xx, yy + g * 0.32); c.lineTo(xx - g * 0.32, yy); c.closePath(); c.stroke();
+      }
+    } else if (p === "arrows") {
+      for (let i = 0; i < 5; i++) {
+        const yy = y + h * (0.06 + i * 0.13), t = h * 0.07; c.globalAlpha = Math.max(0.15, 1 - i * 0.22);
+        const gg = c.createLinearGradient(x, 0, x + w, 0); gg.addColorStop(0, st); gg.addColorStop(0.5, ac); gg.addColorStop(1, st); c.fillStyle = gg;
+        for (let k = 0; k < 4; k++) { const x0 = x + (k / 4) * w, xm = x0 + w / 8, x1 = x0 + w / 4; c.beginPath(); c.moveTo(x0, yy + t); c.lineTo(xm, yy); c.lineTo(x1, yy + t); c.lineTo(x1, yy + t * 1.8); c.lineTo(xm, yy + t * 0.8); c.lineTo(x0, yy + t * 1.8); c.closePath(); c.fill(); }
+      }
+      c.globalAlpha = 1;
+    } else if (p === "yoke") {
+      const gg = c.createLinearGradient(0, y, 0, y + h * 0.45); gg.addColorStop(0, ac); gg.addColorStop(1, A.rgba(ac, 0)); c.fillStyle = gg; c.fillRect(x, y, w, h * 0.45);
+    } else if (p === "band") {
+      c.fillRect(x, y + h * 0.27, w, h * 0.15); c.fillStyle = ac; c.fillRect(x, y + h * 0.25, w, h * 0.02); c.fillRect(x, y + h * 0.42, w, h * 0.02);
     } else { c.fillStyle = A.shade(kit.shirt, -0.18); c.fillRect(x, y, w * 0.09, h); c.fillRect(x + w * 0.91, y, w * 0.09, h); }
-    // cloth shading (round body)
     const g = c.createLinearGradient(x, 0, x + w, 0);
     g.addColorStop(0, "rgba(0,0,0,0.30)"); g.addColorStop(0.3, "rgba(0,0,0,0)"); g.addColorStop(0.55, "rgba(255,255,255,0.10)"); g.addColorStop(1, "rgba(0,0,0,0.34)");
     c.fillStyle = g; c.fillRect(x, y, w, h);
   };
+  A.numColor = (kit) => kit.num || A.ink(kit.shirt, kit.trim);
+  A.sleeveColor = (kit) => kit.sleeve || (kit.pattern === "arrows" ? kit.stripe : kit.shirt);
 
   /* ---------------- UI jersey (SVG string, back view with name & number) ---------------- */
   let jid = 0;
   A.jerseySVG = function (kit, o) {
     o = o || {}; const id = "j" + (++jid), size = o.size || 48;
-    const ink = A.ink(kit.shirt, kit.trim);
-    const body = "M30 6 Q50 14 70 6 L94 18 L86 42 L76 38 V94 H24 V38 L14 42 L6 18Z";
-    let pat = "";
-    const t = kit.trim, p = kit.pattern;
-    if (p === "stripes") for (let i = 1; i < 7; i += 2) pat += `<rect x="${6 + i * 12.6}" y="0" width="12.6" height="100" fill="${t}"/>`;
-    else if (p === "pinstripe") for (let i = 1; i < 10; i++) pat += `<rect x="${6 + i * 8.8}" y="0" width="1.4" height="100" fill="${t}"/>`;
-    else if (p === "hoops") for (let i = 1; i < 7; i += 2) pat += `<rect x="0" y="${6 + i * 12.6}" width="100" height="12.6" fill="${t}"/>`;
-    else if (p === "halves") pat = `<rect x="50" y="0" width="50" height="100" fill="${t}"/>`;
-    else if (p === "sash") pat = `<path d="M70 0 L90 0 L30 100 L10 100Z" fill="${t}"/>`;
-    else if (p === "chevron") pat = `<path d="M6 24 L50 46 L94 24 L94 36 L50 58 L6 36Z" fill="${t}"/>`;
-    const txt = o.number != null
-      ? `<text x="50" y="${o.name ? 33 : 40}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="9.5" letter-spacing=".6" fill="${ink}">${(o.name || "").slice(0, 12)}</text>
-         <text x="50" y="${o.name ? 76 : 74}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${o.name ? 38 : 40}" fill="${ink}" stroke="${A.ink(ink, "#000") === "#000" ? "rgba(0,0,0,.25)" : "rgba(0,0,0,.25)"}" stroke-width=".8">${o.number}</text>`
-      : `<text x="50" y="70" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="24" fill="${ink}">${kit.short || ""}</text>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><defs><clipPath id="${id}"><path d="${body}"/></clipPath>
-      <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>
+    const st = kit.stripe || kit.trim, ac = kit.accent || st, p = kit.pattern, ink = A.numColor(kit), sl = A.sleeveColor(kit);
+    const torso = "M28 8 Q50 17 72 8 L77 14 L76 94 H24 L23 14Z";
+    const sL = "M28 8 L6 19 L14 43 L25 38 L23 14Z", sR = "M72 8 L94 19 L86 43 L75 38 L77 14Z";
+    let pat = "", defs = "";
+    if (p === "stripes") for (let i = 1; i < 7; i += 2) pat += `<rect x="${22 + i * 8}" y="0" width="8" height="100" fill="${st}"/>`;
+    else if (p === "pinstripe") for (let i = 1; i < 10; i++) pat += `<rect x="${22 + i * 5.6}" y="0" width="1.1" height="100" fill="${st}"/>`;
+    else if (p === "hoops") for (let i = 1; i < 7; i += 2) pat += `<rect x="0" y="${8 + i * 12.4}" width="100" height="12.4" fill="${st}"/>`;
+    else if (p === "halves") pat = `<rect x="${o.front ? 0 : 50}" y="0" width="50" height="100" fill="${st}"/>`;
+    else if (p === "sash") pat = o.front ? `<path d="M22 4 L36 4 L80 100 L62 100Z" fill="${st}"/>` : `<path d="M64 4 L78 4 L36 100 L18 100Z" fill="${st}"/>`;
+    else if (p === "chevron") pat = `<path d="M22 22 L50 42 L78 22 L78 34 L50 54 L22 34Z" fill="${st}"/>`;
+    else if (p === "tonal") { defs += `<pattern id="${id}t" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M5 1.5 L8.5 5 L5 8.5 L1.5 5Z" fill="none" stroke="${st}" stroke-width="1"/></pattern>`; pat = `<rect width="100" height="100" fill="url(#${id}t)"/>`; }
+    else if (p === "arrows") { defs += `<linearGradient id="${id}a" x1="0" x2="1"><stop offset="0" stop-color="${st}"/><stop offset=".5" stop-color="${ac}"/><stop offset="1" stop-color="${st}"/></linearGradient>`; for (let i = 0; i < 5; i++) pat += `<path d="M22 ${20 + i * 12} L36 ${14 + i * 12} L50 ${20 + i * 12} L64 ${14 + i * 12} L78 ${20 + i * 12} L78 ${25 + i * 12} L64 ${19 + i * 12} L50 ${25 + i * 12} L36 ${19 + i * 12} L22 ${25 + i * 12}Z" fill="url(#${id}a)" opacity="${(1 - i * 0.2).toFixed(2)}"/>`; }
+    else if (p === "yoke") { defs += `<linearGradient id="${id}y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ac}"/><stop offset="1" stop-color="${ac}" stop-opacity="0"/></linearGradient>`; pat = `<rect x="0" y="0" width="100" height="46" fill="url(#${id}y)"/>`; }
+    else if (p === "band") pat = `<rect x="0" y="34" width="100" height="14" fill="${st}"/><rect x="0" y="32" width="100" height="2" fill="${ac}"/><rect x="0" y="48" width="100" height="2" fill="${ac}"/>`;
+    const nm = esc(o.name || "").slice(0, 12);
+    let txt = "";
+    if (o.front) { if (o.logo) txt = `<image href="${o.logo}" x="57" y="20" width="15" height="15" preserveAspectRatio="xMidYMid meet"/>`; txt += `<path d="M30 27 l3 -3 l3 3 l-3 3z" fill="${ink}" opacity=".0"/>`; }
+    else if (o.number != null) txt = `<text x="50" y="${nm ? 33 : 40}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="9" letter-spacing=".6" fill="${ink}">${nm}</text><text x="50" y="${nm ? 77 : 74}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${nm ? 36 : 40}" fill="${ink}" stroke="rgba(0,0,0,.3)" stroke-width=".8">${o.number}</text>`;
+    else txt = `<text x="50" y="70" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="22" fill="${ink}">${kit.short || ""}</text>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><defs>${defs}<clipPath id="${id}"><path d="${torso}"/></clipPath>
+      <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>
+      <path d="${sL}" fill="${sl}"/><path d="${sR}" fill="${sl}"/>
       <g clip-path="url(#${id})"><rect width="100" height="100" fill="${kit.shirt}"/>${pat}<rect width="100" height="100" fill="url(#${id}g)"/></g>
-      <path d="M30 6 Q50 14 70 6" fill="none" stroke="${t}" stroke-width="4"/>
-      <path d="${body}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="2" stroke-linejoin="round"/>${txt}</svg>`;
+      <path d="M6.5 20 L14.5 42 M93.5 20 L85.5 42" stroke="${kit.trim}" stroke-width="3.5"/>
+      <path d="M28 7 Q50 18 72 7" fill="none" stroke="${kit.trim}" stroke-width="4.5"/>
+      <path d="${torso}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><path d="${sL}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><path d="${sR}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>${txt}</svg>`;
   };
+  function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
   /* =======================================================================
      STADIUM — built once per match into offscreen canvases
@@ -106,7 +131,7 @@
     this.crowd = buildCrowd(this, club, rival, o.quality, R);
     this.flags = buildFanFlags(this, club, rival, R);
     this.glow = glowSprite();
-    this.board = { x: BW * 0.08, y: 150, w: 92, h: 34 };
+    this.board = { x: BW * 0.27 - 16, y: 116, w: 120, h: 38 }; this.club = club; this.rival = rival;
   };
   function mk(w, h, dpr) { const c = document.createElement("canvas"); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); return c; }
 
@@ -293,6 +318,16 @@
       b.stroke();
       b.fillStyle = dim("#8b95ab"); for (let x = x0 + 18; x < x1; x += 44) b.fillRect(x, Y.roof + 16, 2, Y.upper - Y.roof - 12);
     });
+    // roof fascia: stadium name (left) + club name (right), with crests
+    const fascia = (x0, x1, text) => {
+      b.fillStyle = night ? "#1a2238" : club.shirt; b.fillRect(x0, Y.roof + 4, x1 - x0, 12);
+      b.fillStyle = night ? A.shade(club.trim, -0.1) : A.numColor(club); b.font = "9px Anton, Impact, sans-serif"; b.textAlign = "center"; b.textBaseline = "middle";
+      b.fillText(text, (x0 + x1) / 2, Y.roof + 10.5, x1 - x0 - 40);
+      if (club.logoImg && club.logoImg.naturalWidth) { b.drawImage(club.logoImg, x0 + 6, Y.roof - 1, 18, 18); b.drawImage(club.logoImg, x1 - 24, Y.roof - 1, 18, 18); }
+      b.textAlign = "start";
+    };
+    fascia(W * 0.04, W * 0.34, club.stadium.toUpperCase());
+    fascia(W * 0.72, W * 0.98, club.name.toUpperCase());
     // FRONT layer: LED band, banners, front hoarding
     f.fillStyle = "#0a0f22"; f.fillRect(0, Y.band, W, Y.lower - Y.band);
     f.font = "8px Anton, Impact, sans-serif"; f.textBaseline = "middle";
@@ -302,13 +337,16 @@
     f.fillStyle = dim(club.shirt, -0.1); f.fillRect(0, Y.wall, W, 340 - Y.wall);
     f.fillStyle = dim(club.trim); f.fillRect(0, Y.wall, W, 2);
     // banners hung on the lower tier
+    crestBanner(f, W * 0.5 - 125, Y.upper + 4, 250, 42, club, night);
     banner(f, W * 0.5 - 70, Y.lower + 16, 140, 20, club.shirt, club.trim, club.chant || club.name.toUpperCase(), night);
+    [W * 0.5 - 125 - 44, W * 0.5 + 125 + 10].forEach((fx) => crestFlag(f, fx, Y.upper + 3, 34, 42, club, night));
     banner(f, W * 0.18, Y.lower + 22, 84, 16, "#0F1F3D", "#F5B800", "★ GOLDSTAR ★", night);
     banner(f, W * 0.72, Y.lower + 20, 70, 15, club.trim, club.shirt, club.short + " ULTRAS", night);
     // away pocket fence
     f.strokeStyle = "rgba(200,210,230,0.5)"; f.lineWidth = 1; const ax = W * 0.84;
     f.beginPath(); f.moveTo(ax, Y.lower); f.lineTo(ax, Y.wall); f.stroke();
-    banner(f, ax + 8, Y.lower + 26, 52, 13, rival.shirt, rival.trim, rival.short + " AWAY", night);
+    banner(f, ax + 8, Y.lower + 26, 56, 13, rival.shirt, rival.trim, rival.short + " AWAY", night);
+    if (rival.logoImg && rival.logoImg.naturalWidth) f.drawImage(rival.logoImg, ax + 22, Y.lower + 4, 22, 22);
   }
   function banner(c, x, y, w, h, bg, fg, text, night) {
     c.save(); c.fillStyle = night ? A.shade(bg, -0.2) : bg; c.fillRect(x, y, w, h);
@@ -316,6 +354,23 @@
     c.fillStyle = A.ink(bg, fg); c.font = `${Math.round(h * 0.62)}px Anton, Impact, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(text, x + w / 2, y + h / 2 + 0.5, w - 8);
     c.fillStyle = "rgba(0,0,0,0.18)"; c.fillRect(x, y + h - 2, w, 2);
+    c.restore();
+  }
+  function crestBanner(c, x, y, w, h, club, night) {
+    c.save(); c.fillStyle = night ? A.shade(club.shirt, -0.25) : club.shirt; c.fillRect(x, y, w, h);
+    c.fillStyle = club.stripe || club.trim; c.fillRect(x, y, w, 3); c.fillRect(x, y + h - 3, w, 3);
+    c.strokeStyle = club.trim; c.lineWidth = 1.2; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    if (club.logoImg && club.logoImg.naturalWidth) c.drawImage(club.logoImg, x + 6, y + 3, h - 6, h - 6);
+    c.fillStyle = A.numColor(club); c.textBaseline = "middle"; c.textAlign = "left";
+    c.font = `${Math.round(h * 0.42)}px Anton, Impact, sans-serif`; c.fillText(club.name.toUpperCase(), x + h + 4, y + h * 0.38, w - h - 10);
+    c.font = `${Math.round(h * 0.24)}px Anton, Impact, sans-serif`; c.fillStyle = A.rgba(A.numColor(club), 0.8); c.fillText(club.chant || "", x + h + 4, y + h * 0.75, w - h - 10);
+    c.restore();
+  }
+  function crestFlag(c, x, y, w, h, club, night) {
+    c.save(); c.fillStyle = night ? A.shade(club.shirt, -0.25) : club.shirt;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h); c.lineTo(x + w / 2, y + h - 6); c.lineTo(x, y + h); c.closePath(); c.fill();
+    c.strokeStyle = club.trim; c.lineWidth = 1.2; c.stroke();
+    if (club.logoImg && club.logoImg.naturalWidth) c.drawImage(club.logoImg, x + 3, y + 4, w - 6, w - 6);
     c.restore();
   }
   function paintTowers(c, towers, H, tod) {
@@ -347,7 +402,7 @@
     const mc = m.getContext("2d"); mc.fillStyle = "#000"; mc.fillRect(0, 0, m.width, m.height);
     mc.fillStyle = "#fff"; mc.font = `${m.height * 1.05}px Anton, Impact, sans-serif`; mc.textAlign = "center"; mc.textBaseline = "middle"; mc.fillText(club.short, m.width / 2, m.height / 2 + 1, m.width * 0.9);
     const md = mc.getImageData(0, 0, m.width, m.height).data;
-    const homeCols = [club.shirt, club.shirt, club.trim, club.shirt === "#FFFFFF" ? "#d7182a" : "#ffffff", "#2b3550", "#7a8193", club.shorts];
+    const homeCols = [club.shirt, club.shirt, club.stripe || club.trim, club.trim, "#ffffff", "#2b3550", "#7a8193", club.shorts];
     const awayCols = [rival.shirt, rival.trim];
     function tier(y0, y1, tifo) {
       for (let y = y0 + 3; y < y1 - 1; y += gy) for (let x = 2; x < W; x += gx) {
@@ -356,18 +411,18 @@
         if (x > W * 0.84 && y0 === Y.lower) col = awayCols[R() < 0.7 ? 0 : 1];
         else if (tifo && x > tx0 && x < tx0 + tw) {
           const mx = Math.floor((x - tx0) / gx), my = Math.floor((y - y0) / gy);
-          col = md[(my * m.width + mx) * 4] > 120 ? club.trim : club.shirt;
+          col = md[(my * m.width + mx) * 4] > 120 ? A.numColor(club) : club.shirt;
         } else col = homeCols[Math.floor(R() * homeCols.length)];
         add(col, jx, y, R() * 6.28);
       }
     }
-    tier(Y.upper, Y.band, true); tier(Y.lower, Y.wall, false);
+    tier(Y.upper, Y.band, false); tier(Y.lower, Y.wall, false);
     const out = []; groups.forEach((arr, col) => out.push({ col, pts: new Float32Array(arr) }));
     return out;
   }
   function buildFanFlags(S, club, rival, R) {
     const f = [];
-    for (let i = 0; i < 16; i++) f.push({ x: 20 + R() * (S.BW * 0.8), y: S.Y.lower + 6 + R() * 30, c1: R() < 0.5 ? club.shirt : club.trim, c2: R() < 0.5 ? club.trim : club.shirt, ph: R() * 6, w: 10 + R() * 6 });
+    for (let i = 0; i < 16; i++) f.push({ x: 20 + R() * (S.BW * 0.8), y: S.Y.lower + 6 + R() * 30, c1: R() < 0.5 ? club.shirt : (club.stripe || club.trim), c2: club.trim, ph: R() * 6, w: 10 + R() * 6 });
     for (let i = 0; i < 4; i++) f.push({ x: S.BW * 0.85 + R() * S.BW * 0.12, y: S.Y.lower + 8 + R() * 20, c1: rival.shirt, c2: rival.trim, ph: R() * 6, w: 9 });
     for (let i = 0; i < 8; i++) f.push({ x: 20 + R() * (S.BW * 0.9), y: S.Y.upper + 8 + R() * 30, c1: club.shirt, c2: club.trim, ph: R() * 6, w: 8 });
     return f;
@@ -430,8 +485,11 @@
       c.textAlign = "center"; c.textBaseline = "middle";
       if (sb.flash > 0 && Math.floor(t * 6) % 2 === 0) { c.fillStyle = "#FFD54A"; c.font = "17px Anton, Impact, sans-serif"; c.fillText("GOAL!", bx + B.w / 2, by + B.h / 2 + 1); }
       else {
-        c.font = "8px Anton, Impact, sans-serif"; c.fillStyle = "#8EC8F0"; c.fillText(sb.home + "   v   " + sb.away, bx + B.w / 2, by + 9);
-        c.font = "15px Anton, Impact, sans-serif"; c.fillStyle = "#FF9A3D"; c.fillText(sb.g + " - " + sb.s, bx + B.w / 2, by + 23);
+        const hl = S.club.logoImg, al = S.rival.logoImg;
+        if (hl && hl.naturalWidth) c.drawImage(hl, bx + 4, by + 5, 28, 28);
+        if (al && al.naturalWidth) c.drawImage(al, bx + B.w - 32, by + 5, 28, 28);
+        c.font = "7px Anton, Impact, sans-serif"; c.fillStyle = "#8EC8F0"; c.fillText(sb.home + "  v  " + sb.away, bx + B.w / 2, by + 9);
+        c.font = "17px Anton, Impact, sans-serif"; c.fillStyle = "#FF9A3D"; c.fillText(sb.g + " - " + sb.s, bx + B.w / 2, by + 25);
       }
       c.textAlign = "start";
     }
@@ -487,8 +545,29 @@
     p.lean = lerp(0.12, 0.05, e); p.tilt = lerp(-0.1, 0, e);
     return p;
   };
-  A.poseCelebrate = function (t) {
-    const p = clone(P0), j = Math.abs(Math.sin(t * 5.5));
+  A.CELEBRATIONS = ["jump", "airplane", "fist", "knee"];
+  A.poseCelebrate = function (t, type) {
+    const p = clone(P0);
+    if (type === "airplane") {               // arms out, banking, running to the corner
+      const r = A.poseRun(t * 9); Object.assign(p, r);
+      const bank = Math.sin(t * 2.4) * 0.35;
+      p.AL = { a: 0.1, sp: 1.55, fa: 0.1, fsp: 1.6 }; p.AR = { a: 0.1, sp: 1.55, fa: 0.1, fsp: 1.6 };
+      p.tilt = bank; p.lean = 0.12; return p;
+    }
+    if (type === "fist") {                  // fist pumps with knee lifts
+      const k = Math.sin(t * 9);
+      p.AR = { a: 0.2, sp: 2.55 + k * 0.25, fa: 0.1, fsp: 2.95 + k * 0.2 };
+      p.AL = { a: 0.6, sp: 0.6, fa: 1.8, fsp: 1.6 };
+      p.R.a = Math.max(0, k) * 0.9; p.R.b = Math.max(0, k) * 1.4; p.jump = Math.max(0, k) * 0.06; p.lean = 0.05; return p;
+    }
+    if (type === "knee") {                  // knee slide, arms to the sky
+      const d = Math.min(1, t / 0.35);
+      p.jump = -0.44 * d; p.L = { a: 0.05, b: 1.5 * d, pt: 0.6 * d }; p.R = { a: -0.05, b: 1.5 * d, pt: 0.6 * d };
+      const pump = Math.sin(t * 6) * 0.1;
+      p.AL = { a: 0, sp: 2.4 + pump, fa: 0, fsp: 2.7 + pump }; p.AR = { a: 0, sp: 2.4 - pump, fa: 0, fsp: 2.7 - pump };
+      p.lean = -0.18 * d; p.head = 0.3 * d; return p;
+    }
+    const j = Math.abs(Math.sin(t * 5.5));   // jump with arms up
     p.jump = j * 0.2; p.L.b = 0.2 + j * 0.6; p.L.a = j * 0.3; p.R.b = 0.2 + j * 0.6; p.R.a = j * 0.25;
     const pump = Math.sin(t * 11) * 0.15;
     p.AL = { a: 0, sp: 2.65 + pump, fa: 0, fsp: 2.95 + pump }; p.AR = { a: 0, sp: 2.65 - pump, fa: 0, fsp: 2.95 - pump };
@@ -555,7 +634,8 @@
       for (let i = 0; i < 3; i++) { const k = 0.35 + i * 0.16, px = heel[0] + (toe[0] - heel[0]) * k, py = heel[1] + (toe[1] - heel[1]) * k; c.beginPath(); c.moveTo(px - 0.05 * s, py + 0.01 * s); c.lineTo(px - 0.01 * s, py - 0.035 * s); c.stroke(); }
       c.fillStyle = "#F5B800"; c.beginPath(); c.arc(heel[0], heel[1] + 0.01 * s, 0.02 * s, 0, 7); c.fill();
     };
-    const drawArm = (a) => { line(a.sh, a.el, 0.115 * s, skin); line(a.el, a.hand, 0.1 * s, skin); line(a.sh, [a.sh[0] + (a.el[0] - a.sh[0]) * 0.5, a.sh[1] + (a.el[1] - a.sh[1]) * 0.5], 0.132 * s, kit.shirt); c.strokeStyle = A.rgba(kit.trim, 0.9); };
+    const drawArm = (a) => { line(a.sh, a.el, 0.115 * s, skin); line(a.el, a.hand, 0.1 * s, skin); const cuff = [a.sh[0] + (a.el[0] - a.sh[0]) * 0.5, a.sh[1] + (a.el[1] - a.sh[1]) * 0.5], cuff2 = [a.sh[0] + (a.el[0] - a.sh[0]) * 0.56, a.sh[1] + (a.el[1] - a.sh[1]) * 0.56];
+      line(a.sh, cuff, 0.135 * s, A.sleeveColor(kit)); line(cuff, cuff2, 0.137 * s, kit.trim); };
 
     // legs (upper parts), farther legs first
     const legs = [lL, lR].sort((p, q) => Math.sin(q.a) - Math.sin(p.a));
@@ -579,7 +659,7 @@
     const bx = Math.min(sL[0], wL[0]) - 0.05 * s, byy = Math.min(sL[1], sR[1]) - 0.08 * s, bw = Math.max(sR[0], wR[0]) - bx + 0.05 * s, bh = wL[1] - byy + 0.04 * s;
     A.kitFill(c, kit, bx, byy, bw, bh, true);
     // name + number
-    const ink = A.ink(kit.shirt, kit.trim);
+    const ink = A.numColor(kit);
     c.translate(sc[0], sc[1]); c.rotate(-P.tilt * 0.8);
     c.fillStyle = ink; c.textAlign = "center"; c.textBaseline = "alphabetic";
     c.font = `${Math.max(6, 0.068 * s)}px Anton, Impact, sans-serif`;
@@ -591,7 +671,7 @@
     c.lineWidth = 0.02 * s; c.strokeText(String(look.number), 0, 0.36 * s); c.fillText(String(look.number), 0, 0.36 * s);
     c.restore();
     // collar
-    c.strokeStyle = kit.trim; c.lineWidth = 0.03 * s; c.beginPath(); c.moveTo(sc[0] - 0.07 * s, sc[1] - 0.025 * s); c.quadraticCurveTo(sc[0], sc[1] + 0.015 * s, sc[0] + 0.07 * s, sc[1] - 0.025 * s); c.stroke();
+    c.strokeStyle = kit.trim; c.lineWidth = 0.035 * s; c.beginPath(); c.moveTo(sc[0] - 0.07 * s, sc[1] - 0.025 * s); c.quadraticCurveTo(sc[0], sc[1] + 0.015 * s, sc[0] + 0.07 * s, sc[1] - 0.025 * s); c.stroke();
     // head
     const hc = [sc[0] + lean * 0.06 * s, sc[1] - 0.15 * s + P.head * 0.05 * s];
     line([sc[0], sc[1]], [hc[0], hc[1] + 0.06 * s], 0.1 * s, skin);

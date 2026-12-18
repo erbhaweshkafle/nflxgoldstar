@@ -28,7 +28,7 @@
   <section id="screen-load" class="screen open">
     <div class="load-bg"></div>
     <div class="load">
-      <div class="brand-row"><img src="assets/svg/logo-goldstar.svg" alt="Goldstar" class="logo-gs"><span class="x">×</span><img src="assets/svg/logo-nfl.svg" alt="Nepal Football League" class="logo-nfl"></div>
+      <div class="brand-row"><img src="assets/svg/logo-goldstar.svg" alt="Goldstar" class="logo-gs"><span class="x">×</span><img src="assets/logos/nfl.png" alt="Nepal Football League" class="logo-nfl"></div>
       <img src="assets/svg/title-goal-rush.svg" alt="Goal Rush" class="load-title">
       <div class="load-bar"><div id="load-fill"></div></div>
       <p id="load-text" class="load-text">LOADING STADIUM…</p>
@@ -81,6 +81,7 @@
       </div>
     </header>
     <button id="hud-boot" data-act="boot" hidden aria-label="Use Golden Boot"><img src="assets/svg/boot-golden.svg" alt=""><span id="hud-boot-count">1</span><small>TAP</small></button>
+    <button id="hud-shoe" data-act="boots-ingame" aria-label="Change boots"><img id="hud-shoe-img" src="assets/svg/shoes/sky.svg" alt=""><small>BOOTS</small></button>
     <div id="shot-info"></div>
     <div id="fx" class="fx" aria-live="polite"></div>
   </section>
@@ -102,6 +103,12 @@
     <p class="muted">Real Goldstar styles. Each boot changes how you shoot. Earn stars by scoring.</p>
     <div id="shoe-track" class="shoe-track"></div>
     <div id="shoe-dots" class="dots"></div>
+  </div></div>
+
+  <div id="m-boots" class="modal"><div class="sheet">
+    <div class="sheet-head"><h2>CHANGE BOOTS</h2><div class="pill stars-pill"><i class="ico i-star"></i><b class="stars-mirror">0</b></div><button class="x-btn" data-act="close"><i class="ico i-close"></i></button></div>
+    <p class="muted">Swap Goldstar boots between kicks. More <b>Accuracy</b> pulls near-misses inside the post.</p>
+    <div id="boot-list" class="boot-list"></div>
   </div></div>
 
   <div id="m-kit" class="modal"><div class="sheet tall">

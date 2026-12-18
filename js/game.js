@@ -16,7 +16,7 @@
   let parts = [], popups = [], ripple = null, shake = 0, flashT = 0, excite = 0.05, sbFlash = 0;
   let swipe = null, tutorial = false, time = 0, adScroll = 0, waveX = -999;
   let C = { x: 0, z: -CAM_BACK, fx: 0, fz: 1 }, runId = 0;
-  let env = null;                     // {club, rival, tod, shoe, look, quality, stadium, img{}}
+  let env = null, fxQ = [], pyroUntil = 0, pyroY = 0;                     // {club, rival, tod, shoe, look, quality, stadium, img{}}
   let grass = null;
 
   /* ---------------- setup ---------------- */
@@ -79,7 +79,7 @@
       diveSpd: 3.4 + 0.65 * L, reach: 1.6 + 0.14 * L, body: Math.min(1.05, 0.72 + 0.035 * L),
     };
   }
-  const stat = (k) => (env && env.shoe ? env.shoe[k] : 3);
+  const stat = (k) => (env && env.shoe ? (env.shoe[k] != null ? env.shoe[k] : k === "accuracy" ? env.shoe.control || 3 : 3) : 3);
 
   /* ---------------- lifecycle ---------------- */
   function idleScene() {
@@ -92,7 +92,7 @@
     opts = opts || {};
     S = { score: 0, goals: 0, saves: 0, shots: 0, streak: 0, bestStreak: 0, lives: opts.lives || 3, level: 1, boots: 0, power: false,
       mult: opts.multiplier || 1, colors: [env.club.shirt, env.club.trim, "#F5B800", "#ffffff"], over: false, stars: 0 };
-    tutorial = !!opts.tutorial; parts = []; popups = []; ripple = null; runId++;
+    tutorial = !!opts.tutorial; parts = []; popups = []; ripple = null; runId++; fxQ = []; pyroUntil = 0;
     mode = "play"; paused = false; excite = 0.3;
     newShot(); emitHud();
   };
@@ -100,6 +100,8 @@
   G.pause = function () { if (mode !== "play" || paused) return; paused = true; hooks.onPause && hooks.onPause(); };
   G.resume = function () { paused = false; last = performance.now(); };
   G.isPlaying = () => mode === "play";
+  G.freeze = function (on) { if (mode !== "play") return; paused = !!on; if (!on) last = performance.now(); };
+  G.canSwap = () => mode === "play" && !paused && ball && ball.state === "rest" && striker.state === "idle" && !S.over;
   G.armPower = function () {
     if (!S || S.boots <= 0 || S.power || ball.state !== "rest") return false;
     S.boots--; S.power = true; emitHud(); return true;
@@ -204,8 +206,12 @@
     const along = (gm[1] - bs[1]) / uy;
     const aim = unprojectToGoal(bs[0] + ux * along * 0.97, gm[1], shot.D);
     const h = reach / (bs[1] - gm[1]);
-    const band = 0.6 + 0.04 * stat("control");
+    const band = 0.6 + 0.04 * stat("accuracy");
     aim.y = Math.max(BALL_R, Math.min(4.5, ((h - 0.5) / band) * GOAL_H));
+    // accuracy = aim assist: near-misses just outside the frame are pulled into the corner
+    const acc = stat("accuracy"), mag = 0.07 * acc;
+    if (Math.abs(aim.x) > GOAL_W - 0.3 && Math.abs(aim.x) < GOAL_W + mag) aim.x = Math.sign(aim.x) * (GOAL_W - 0.32);
+    if (aim.y > GOAL_H - 0.25 && aim.y < GOAL_H + mag && Math.abs(aim.x) < GOAL_W) aim.y = GOAL_H - 0.3;
     G._last = { aim, h, speed, len, curve };
     return { aim, speed, curve };
   }
@@ -215,7 +221,7 @@
     let T = Math.max(0.5, Math.min(1.05, 1.1 - plan.speed * 0.22)) * Math.pow(D / 16, 0.75) * (1 - (stat("power") - 3) * 0.06);
     if (power) T *= 0.62;
     const bend = plan.curve * 9 * (0.55 + 0.15 * stat("curve"));
-    const wind = shot.wind * (1.3 - 0.1 * stat("control"));
+    const wind = shot.wind * (1.3 - 0.1 * stat("accuracy"));
     const ground = aim.y < 0.32;
     const g = ground ? 0 : GRAV;
     const tr = {
@@ -261,8 +267,20 @@
       const k = Math.min(1, striker.t / Art.RUN), e = k * k * (3 - 2 * k);
       striker.pos = { x: striker.start.x + (striker.plant.x - striker.start.x) * e, z: striker.start.z + (striker.plant.z - striker.start.z) * e };
       if (ball.state === "runup" && striker.t >= Art.CONTACT) launch(ball.plan);
-      if (striker.t > 1.4 && ball.result) striker.state = ball.result === "goal" ? "celebrate" : "dejected", striker.t = 0;
+      if (striker.t > 1.4 && ball.result) {
+        striker.state = ball.result === "goal" ? "celebrate" : "dejected"; striker.t = 0;
+        striker.celeb = Art.CELEBRATIONS[Math.floor(Math.random() * Art.CELEBRATIONS.length)];
+      }
     }
+    if (striker.state === "celebrate" && striker.celeb === "airplane" && striker.t < 1.8) {
+      const side = Math.sin(striker.t * 2.4) * 0.9, fw = 1.6;             // banking run toward the goal
+      striker.pos.x += (C.fz * side + C.fx * fw) * dt; striker.pos.z += (-C.fx * side + C.fz * fw) * dt;
+    }
+    // scheduled fireworks / pyro
+    for (const f of fxQ) if (!f.done && time >= f.at) { f.done = true; f.kind === "fw" ? firework(f.x, f.y) : null; }
+    fxQ = fxQ.filter((f) => !f.done);
+    if (pyroUntil > time) for (const px of [30, 110, 290, 370]) for (let i = 0; i < 2; i++)
+      parts.push({ x: px + rnd(-6, 6), y: pyroY, vx: rnd(-15, 15), vy: rnd(-260, -160), g: 60, life: rnd(0.35, 0.6), max: 0.6, size: rnd(4, 8), color: Math.random() < 0.5 ? "#FFB300" : "#FF5A1F", rot: 0, type: "fire" });
     // keeper
     if (ball.state !== "flight" || ball.t < keeper.react) {
       if (!keeper.dive) { keeper.x = keeper.base + Math.sin(time * p.idleSpd + keeper.phase) * p.idleAmp; keeper.y = 1.15 + Math.abs(Math.sin(time * 4)) * 0.03; }
@@ -356,6 +374,8 @@
       S.stars = (S.stars || 0) + info.stars;
       b.vz *= 0.35; b.vx *= 0.3; b.vy = Math.min(b.vy, 0.5);
       ripple = { x: b.x, y: b.y, t: 0 }; confetti(s[0], s[1], 70);
+      for (let i = 0; i < 5; i++) fxQ.push({ kind: "fw", at: time + 0.3 + i * 0.35, x: rnd(40, W - 40), y: rnd(40, Math.max(80, HZ - 150)) });
+      pyroUntil = time + 1.6;
       shake = 0.5; flashT = 1; excite = 1; sbFlash = 2.5;
       if (S.streak % 3 === 0 && S.boots < 3) { S.boots++; info.earnedBoot = true; }
       const nl = Math.min(10, 1 + Math.floor(S.goals / 3)); if (nl > S.level) { S.level = nl; info.levelUp = nl; }
@@ -389,6 +409,11 @@
     for (let i = 0; i < n; i++) { const a = rnd(-Math.PI, 0), sp = rnd(120, 420); parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 420, life: rnd(1.2, 2.2), max: 2.2, size: rnd(4, 9), color: cols[i % cols.length], rot: rnd(0, 6), vr: rnd(-10, 10), type: "confetti" }); }
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; parts.push({ x, y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, g: 0, life: 0.6, max: 0.6, size: 12, color: "#FFD54A", rot: a, vr: 4, type: "star" }); }
   }
+  function firework(x, y) {
+    const cols = [env.club.shirt, env.club.stripe || env.club.trim, "#FFD54A", "#ffffff"], c = cols[Math.floor(Math.random() * cols.length)];
+    for (let i = 0; i < 46; i++) { const a = (i / 46) * Math.PI * 2, sp = rnd(70, 130); parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 60, life: rnd(0.9, 1.3), max: 1.3, size: rnd(1.6, 2.6), color: c, rot: 0, type: "spark" }); }
+    window.SFX && SFX.firework && SFX.firework();
+  }
   function sparks(x, y, color) { for (let i = 0; i < 22; i++) { const a = rnd(0, Math.PI * 2), sp = rnd(80, 260); parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 300, life: rnd(0.3, 0.7), max: 0.7, size: rnd(2, 4), color, rot: 0, type: "spark" }); } }
 
   /* ---------------- drawing ---------------- */
@@ -413,7 +438,7 @@
   }
 
   function drawBackground() {
-    const st = env.stadium, bgBottom = P(0, 0, shot.D + 6.5)[1] + 3;
+    const st = env.stadium, bgBottom = P(0, 0, shot.D + 6.5)[1] + 3; pyroY = bgBottom - 14;
     const ox = W / 2 - st.BW / 2 - Math.atan2(C.fx, C.fz) * W * 0.9, oy = bgBottom - st.BH;
     const sky = Art.skyColors(env.tod), g = cx.createLinearGradient(0, oy, 0, oy + 230);
     sky.forEach((c, i) => g.addColorStop(i / (sky.length - 1), c));
@@ -455,7 +480,12 @@
     const msgs = (GAME_CONFIG.adboard || []).concat([env.club.chant || env.club.name.toUpperCase()]);
     const cols = ["#FFD54A", "#ffffff", Art.lum(env.club.shirt) < 0.2 ? env.club.trim : env.club.shirt];
     let x = a[0] - (adScroll % 3000), i = 0;
-    while (x < c[0] + 20 && i < 80) { const m = msgs[i % msgs.length] + "    \u2605    "; cx.fillStyle = cols[i % 3]; cx.fillText(m, x, (top + bot) / 2 + 1); x += cx.measureText(m).width; i++; }
+    const logo = env.club.logoImg, lh = (bot - top) * 0.9;
+    while (x < c[0] + 20 && i < 80) {
+      const m = msgs[i % msgs.length]; cx.fillStyle = cols[i % 3]; cx.fillText(m, x, (top + bot) / 2 + 1); x += cx.measureText(m).width + fh * 0.8;
+      if (logo && logo.naturalWidth) { cx.drawImage(logo, x, top + (bot - top - lh) / 2, lh, lh); x += lh + fh * 0.8; } else { cx.fillText("\u2605", x, (top + bot) / 2 + 1); x += fh * 1.6; }
+      i++;
+    }
     cx.fillStyle = "rgba(255,255,255,0.08)"; cx.fillRect(a[0], top, c[0] - a[0], (bot - top) * 0.35);
     cx.restore();
   }
@@ -537,9 +567,9 @@
     const p = proj(c), s = F / c[2];
     let pose;
     if (sp.state === "kick") pose = Art.poseKick(sp.t);
-    else if (sp.state === "celebrate") pose = Art.poseCelebrate(sp.t);
     else if (sp.state === "dejected") pose = Art.poseDejected(sp.t);
     else pose = Art.poseIdle(time);
+    if (sp.state === "celebrate") pose = Art.poseCelebrate(sp.t, sp.celeb);
     const shoe = S && (S.power || ball.power) ? GAME_CONFIG.shoes.find((x) => x.id === "legend") : env.shoe;
     Art.drawStriker(cx, p[0], p[1], s, pose, env.club, shoe, env.look);
     if (S && S.power && ball.state === "rest") {

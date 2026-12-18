@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Goldstar Showroom — Coupon Check</title>
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: Anton; src: url(assets/fonts/anton.woff2) format("woff2"); }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #F4EFE6; color: #0F1F3D; }
+  header { background: #0F1F3D; padding: 14px 18px; display: flex; align-items: center; gap: 12px; }
+  header img { height: 34px; } header h1 { color: #fff; font: 400 20px Anton, Impact, sans-serif; letter-spacing: .05em; margin: 0; }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 16px; }
+  input { width: 100%; box-sizing: border-box; font: 400 24px Anton, Impact, sans-serif; letter-spacing: .05em; padding: 14px; border: 2px solid #0F1F3D; border-radius: 12px; text-transform: uppercase; }
+  button { width: 100%; margin-top: 10px; padding: 14px; border: 0; border-radius: 12px; font-weight: 800; font-size: 16px; background: #D7182A; color: #fff; cursor: pointer; }
+  button.alt { background: #0F1F3D; }
+  .res { margin-top: 16px; padding: 16px; border-radius: 12px; font-weight: 700; display: none; }
+  .ok { background: #d8f7e4; border: 2px solid #18C964; } .bad { background: #fde1e3; border: 2px solid #D7182A; } .warn { background: #fff3cd; border: 2px solid #F5B800; }
+  .big { font: 400 44px Anton, Impact, sans-serif; display: block; }
+  ul { font-size: 13px; opacity: .8; line-height: 1.6; } table { width: 100%; font-size: 12px; border-collapse: collapse; margin-top: 10px; } td { padding: 4px; border-bottom: 1px solid #ddd; }
+</style>
+</head>
+<body>
+<header><img src="assets/svg/logo-goldstar.svg" alt="Goldstar"><h1>SHOWROOM COUPON CHECK</h1></header>
+<main>
+  <p>Type the customer's code exactly as shown on their phone.</p>
+  <input id="code" placeholder="GSNFL10-XXXX-XXXX-XX" autocomplete="off" autocapitalize="characters">
+  <button id="check">CHECK CODE</button>
+  <div id="res" class="res"></div>
+  <button id="redeem" class="alt" style="display:none">MARK AS REDEEMED ON THIS DEVICE</button>
+  <ul>
+    <li>A valid code shows the discount (10% or 15%).</li>
+    <li>Always write the code in the billing register. "Redeemed" marks are saved only on <b>this</b> device/browser.</li>
+    <li>For chain-wide one-time use, record redeemed codes in one shared Google Sheet.</li>
+  </ul>
+  <h3>Redeemed on this device</h3>
+  <table id="log"></table>
+</main>
+<script src="js/config.js"></script>
+<script>
+  const CFG = window.GAME_CONFIG, B32 = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h>>>0;}
+  const LOG = "gsnfl_redeemed";
+  const getLog = () => JSON.parse(localStorage.getItem(LOG) || "[]");
+  function render(){ document.getElementById("log").innerHTML = getLog().map(r=>`<tr><td>${r.code}</td><td>${new Date(r.at).toLocaleString("en-GB")}</td></tr>`).join("") || "<tr><td>None yet</td></tr>"; }
+  function check(){
+    const raw = document.getElementById("code").value.trim().toUpperCase().replace(/\s+/g,"");
+    const res = document.getElementById("res"), btn = document.getElementById("redeem");
+    res.style.display = "block"; btn.style.display = "none";
+    const m = raw.match(new RegExp("^" + CFG.couponPrefix + "(\\d{1,2})-([A-Z2-9]{4})-([A-Z2-9]{4})-([A-Z2-9]{2})$"));
+    if (!m) { res.className = "res bad"; res.innerHTML = "✗ Wrong format. Check the code again."; return; }
+    const body = `${CFG.couponPrefix}${m[1]}-${m[2]}-${m[3]}`, h = fnv(body + "|" + CFG.couponSalt);
+    const okSum = B32[h % 32] + B32[(h >>> 5) % 32] === m[4];
+    const pct = +m[1], allowed = [CFG.baseDiscount, CFG.baseDiscount + CFG.bonusDiscount];
+    const expired = new Date() > new Date(CFG.couponValidUntil + "T23:59:59");
+    if (!okSum || !allowed.includes(pct)) { res.className = "res bad"; res.innerHTML = "✗ NOT VALID — this code was not issued by the game."; return; }
+    if (expired) { res.className = "res bad"; res.innerHTML = "✗ EXPIRED on " + CFG.couponValidUntil; return; }
+    const id = m[2] + m[3], seen = getLog().find(r => r.id === id);
+    if (seen) { res.className = "res warn"; res.innerHTML = `⚠ Already redeemed on this device (${new Date(seen.at).toLocaleString("en-GB")}).`; return; }
+    res.className = "res ok"; res.innerHTML = `✓ VALID <span class="big">${pct}% OFF</span>`;
+    btn.style.display = "block"; btn.onclick = () => { const l = getLog(); l.unshift({ code: raw, id, at: Date.now() }); localStorage.setItem(LOG, JSON.stringify(l)); render(); check(); };
+  }
+  document.getElementById("check").onclick = check;
+  document.getElementById("code").addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Goldstar Goal Rush — NFL Edition | Score 10, Win 10% OFF</title>
+<meta name="description" content="Play for your NFL club in its home stadium. Swipe, bend it, beat the keeper. Score 10 goals to unlock 10% OFF at any authorised Goldstar showroom.">
+<meta name="theme-color" content="#0F1F3D">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Goldstar Goal Rush — Score 10, Win 10% OFF">
+<meta property="og:description" content="Play for your NFL club. Beat the keeper. Unlock a Goldstar discount coupon.">
+<meta property="og:image" content="https://erbhaweshkafle.github.io/nflxgoldstar/assets/img/og-image.png">
+<meta property="og:url" content="https://erbhaweshkafle.github.io/nflxgoldstar/">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<!-- ANALYTICS: paste Google Analytics (gtag.js) and/or Meta Pixel here. Events are sent automatically. -->
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="game" aria-label="Goal Rush. Swipe up from the ball to shoot."></canvas></div>
+
+  <!-- ============ LOADING ============ -->
+  <section id="screen-load" class="screen open">
+    <div class="load-bg"></div>
+    <div class="load">
+      <div class="brand-row"><img src="assets/svg/logo-goldstar.svg" alt="Goldstar" class="logo-gs"><span class="x">×</span><img src="assets/svg/logo-nfl.svg" alt="Nepal Football League" class="logo-nfl"></div>
+      <img src="assets/svg/title-goal-rush.svg" alt="Goal Rush" class="load-title">
+      <div class="load-bar"><div id="load-fill"></div></div>
+      <p id="load-text" class="load-text">LOADING STADIUM…</p>
+      <button id="btn-start" class="btn btn-primary big" data-act="start" hidden>TAP TO START</button>
+      <p class="load-foot">Best with sound on · Portrait mode</p>
+    </div>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section id="screen-home" class="screen">
+    <header class="topbar">
+      <button class="profile" data-act="kit" id="profile"></button>
+      <div class="pill stars-pill"><i class="ico i-star"></i><b id="stars-count">0</b></div>
+      <button class="round-btn" data-act="settings" aria-label="Settings"><i class="ico i-settings"></i></button>
+    </header>
+    <div id="event-banner" class="strip event" hidden></div>
+    <div id="challenge-banner" class="strip challenge" hidden></div>
+    <img src="assets/svg/title-goal-rush.svg" alt="Goal Rush" class="home-title">
+    <div class="home-bottom">
+      <button class="reward-card" data-act="rewards">
+        <i class="ico i-ticket rc-ico"></i>
+        <div class="rc-body"><p id="reward-title">SCORE 10 GOALS → <b>10% OFF</b></p><div class="progress"><div id="reward-fill"></div></div></div>
+        <span id="reward-count" class="rc-count">0/10</span>
+      </button>
+      <button class="btn btn-primary play" data-act="play">
+        <span class="play-main"><i class="ico i-play"></i> KICK OFF</span>
+        <span id="play-sub" class="play-sub">Dasharath Rangasala</span>
+      </button>
+      <nav class="tiles">
+        <button class="tile" data-act="locker"><i class="ico i-shoe"></i><span>BOOTS</span></button>
+        <button class="tile" data-act="kit"><i class="ico i-jersey"></i><span>CLUB & KIT</span></button>
+        <button class="tile" data-act="rewards"><i class="ico i-ticket"></i><span>REWARDS</span><em id="rewards-dot" class="dot" hidden></em></button>
+        <button class="tile" data-act="help"><i class="ico i-help"></i><span>HOW TO</span></button>
+      </nav>
+      <p id="daily-line" class="daily-line"></p>
+    </div>
+  </section>
+
+  <!-- ============ GAME HUD ============ -->
+  <section id="screen-game" class="screen">
+    <header id="hud">
+      <div class="hud-score"><small>SCORE</small><b id="hud-score">0</b></div>
+      <div class="hud-mid">
+        <div class="hud-reward"><div id="hud-reward-fill"></div><span id="hud-reward-text">0/10 GOALS → 10% OFF</span></div>
+        <div class="hud-chips"><span id="hud-level" class="chip">LEVEL 1</span><span id="hud-streak" class="chip hot" hidden><i class="ico i-fire"></i><b>x2</b></span><span class="chip stars"><i class="ico i-star"></i><b id="hud-stars">0</b></span></div>
+      </div>
+      <div class="hud-right">
+        <div id="hud-lives" aria-label="Balls left"></div>
+        <button class="round-btn sm" data-act="pause" aria-label="Pause"><i class="ico i-pause"></i></button>
+      </div>
+    </header>
+    <button id="hud-boot" data-act="boot" hidden aria-label="Use Golden Boot"><img src="assets/svg/boot-golden.svg" alt=""><span id="hud-boot-count">1</span><small>TAP</small></button>
+    <div id="shot-info"></div>
+    <div id="fx" class="fx" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ MATCH INTRO ============ -->
+  <div id="intro" class="intro" hidden>
+    <p class="intro-top">MATCHDAY · <span id="intro-stadium"></span></p>
+    <div class="intro-vs">
+      <div class="side home"><span id="intro-home-kit"></span><b id="intro-home"></b></div>
+      <div class="vs">VS</div>
+      <div class="side away"><span id="intro-away-kit"></span><b id="intro-away"></b></div>
+    </div>
+    <p class="intro-sub" id="intro-sub">Score 10 goals to win 10% OFF</p>
+  </div>
+
+  <!-- ============ SHEETS ============ -->
+  <div id="m-locker" class="modal"><div class="sheet tall">
+    <div class="sheet-head"><h2>BOOT LOCKER</h2><div class="pill stars-pill"><i class="ico i-star"></i><b class="stars-mirror">0</b></div><button class="x-btn" data-act="close"><i class="ico i-close"></i></button></div>
+    <p class="muted">Real Goldstar styles. Each boot changes how you shoot. Earn stars by scoring.</p>
+    <div id="shoe-track" class="shoe-track"></div>
+    <div id="shoe-dots" class="dots"></div>
+  </div></div>
+
+  <div id="m-kit" class="modal"><div class="sheet tall">
+    <div class="sheet-head"><h2>CLUB & KIT</h2><button class="x-btn" data-act="close"><i class="ico i-close"></i></button></div>
+    <div class="kit-editor">
+      <div id="kit-preview" class="kit-preview"></div>
+      <div class="kit-fields">
+        <label>NAME ON SHIRT<input id="kit-name" maxlength="12" placeholder="YOUR NAME" autocomplete="off" spellcheck="false"></label>
+        <label>NUMBER<input id="kit-number" type="number" min="1" max="99" inputmode="numeric"></label>
+        <div class="skin-row" id="skin-row"></div>
+      </div>
+    </div>
+    <h3 class="sub-h">CHOOSE YOUR CLUB <small>Your home stadium changes with it</small></h3>
+    <div id="club-grid" class="club-grid"></div>
+  </div></div>
+
+  <div id="m-rewards" class="modal"><div class="sheet tall coupon-sheet">
+    <div class="sheet-head"><h2 id="coupon-head">REWARDS</h2><button class="x-btn" data-act="close"><i class="ico i-close"></i></button></div>
+    <div id="coupon-locked" class="coupon-locked">
+      <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="r-bg"/><circle id="ring-fg" cx="60" cy="60" r="52" class="r-fg"/></svg><div><b id="ring-num">0</b><small>/ 10 GOALS</small></div></div>
+      <p>Score <b data-goals>10</b> goals to unlock <b data-pct-base>10%</b> OFF at any authorised Goldstar showroom.</p>
+      <button class="btn btn-primary" data-act="play-from-rewards"><i class="ico i-play"></i> PLAY NOW</button>
+    </div>
+    <div id="coupon-open" hidden>
+      <div id="ticket" class="ticket">
+        <div class="t-left"><img src="assets/svg/logo-goldstar.svg" alt="Goldstar" class="t-logo"><div class="t-pct"><b id="coupon-pct">10%</b><span>OFF</span></div><img src="assets/img/goldstar-shoe.jpg" alt="Goldstar sneaker" class="t-shoe"></div>
+        <div class="t-right"><small>COUPON CODE</small><div id="coupon-code" class="t-code">—</div><small>VALID UNTIL</small><div id="coupon-valid" class="t-valid">—</div><div class="t-where"><i class="ico i-map-pin"></i> Any authorised Goldstar showroom</div></div>
+      </div>
+      <div class="coupon-btns">
+        <button class="cbtn" data-act="copy-code"><i class="ico i-copy"></i>COPY</button>
+        <button class="cbtn" data-act="save-coupon"><i class="ico i-download"></i>SAVE IMAGE</button>
+        <button class="cbtn" data-act="showroom"><i class="ico i-map-pin"></i>SHOWROOMS</button>
+      </div>
+    </div>
+    <div class="tasks-card">
+      <p id="tasks-title" class="tasks-title">BONUS: <b>+5% OFF</b> + NEPAL EDITION BOOTS</p>
+      <div class="progress thin"><div id="tasks-fill"></div></div>
+      <small id="tasks-count" class="muted">0/3 done</small>
+      <div id="tasks">
+        <button class="task" data-act="task" data-task="facebook"><i class="ico t-ico fb i-facebook"></i><span><b>Follow Goldstar on Facebook</b><small>Opens our page. Follow, then come back.</small></span><em></em></button>
+        <button class="task" data-act="task" data-task="instagram"><i class="ico t-ico ig i-instagram"></i><span><b>Follow on Instagram</b><small>Opens our profile. Follow, then come back.</small></span><em></em></button>
+        <button class="task" data-act="task" data-task="share"><i class="ico t-ico sh i-share"></i><span><b>Share the game</b><small>Facebook, WhatsApp, Viber or your Story</small></span><em></em></button>
+      </div>
+    </div>
+    <ul id="terms" class="terms"></ul>
+  </div></div>
+
+  <div id="m-settings" class="modal"><div class="sheet">
+    <div class="sheet-head"><h2>SETTINGS</h2><button class="x-btn" data-act="close"><i class="ico i-close"></i></button></div>
+    <div class="set-list">
+      <label class="set"><i class="ico i-sound-on"></i><span>Sound effects</span><input type="checkbox" data-set="sound"><b class="tog"></b></label>
+      <label class="set"><i class="ico i-crowd"></i><span>Crowd & drums</span><input type="checkbox" data-set="crowd"><b class="tog"></b></label>
+      <label class="set"><i class="ico i-vibrate"></i><span>Vibration</span><input type="checkbox" data-set="vibration"><b class="tog"></b></label>
+      <label class="set"><i class="ico i-eye"></i><span>Aim guide <small>dotted path while swiping</small></span><input type="checkbox" data-set="aimGuide"><b class="tog"></b></label>
+      <div class="set seg-row"><i class="ico i-clock"></i><span>Match time</span><div class="seg" data-seg="time"><button data-v="auto">AUTO</button><button data-v="day">DAY</button><button data-v="sunset">DUSK</button><button data-v="night">NIGHT</button></div></div>
+      <div class="set seg-row"><i class="ico i-bolt"></i><span>Graphics</span><div class="seg" data-seg="quality"><button data-v="high">HIGH</button><button data-v="low">LOW</button></div></div>
+    </div>
+    <button class="btn btn-ghost" data-act="help"><i class="ico i-help"></i> How to play</button>
+    <button class="btn btn-ghost danger" data-act="reset"><i class="ico i-refresh"></i> Reset progress</button>
+    <p class="version" id="version"></p>
+  </div></div>
+
+  <div id="m-help" class="modal"><div class="sheet">
+    <div class="sheet-head"><h2>HOW TO PLAY</h2><button class="x-btn" data-act="close"><i class="ico i-close"></i></button></div>
+    <ol class="how">
+      <li><i class="ico i-play"></i><div><b>Swipe up from the ball</b> toward the spot you want. Your striker runs up and strikes.</div></li>
+      <li><i class="ico i-bolt"></i><div><b>Quick flick = high and hard.</b> A gentle swipe keeps it low along the grass.</div></li>
+      <li><i class="ico i-refresh"></i><div><b>Bend your swipe</b> like “)” or “(” and the ball bends in one smooth curve round the wall.</div></li>
+      <li><i class="ico i-target"></i><div><b>Hit the target</b> for +250. Top corners give a bonus. Keepers can't reach high and wide.</div></li>
+      <li><i class="ico i-fire"></i><div><b>3 goals in a row</b> earns a Golden Boot. Tap it for an unstoppable shot.</div></li>
+      <li><i class="ico i-shoe"></i><div><b>Boots matter.</b> Power, Curve and Control change your shots. Unlock more with stars.</div></li>
+      <li><i class="ico i-ticket"></i><div><b>Score <span data-goals>10</span> goals</b> to unlock <b data-pct-base>10%</b> OFF. Do 3 quick tasks for <b data-pct-bonus>5%</b> more.</div></li>
+    </ol>
+    <button class="btn btn-primary" data-act="close">GOT IT</button>
+  </div></div>
+
+  <div id="m-pause" class="modal"><div class="sheet center">
+    <h2>PAUSED</h2>
+    <button class="btn btn-primary" data-act="resume"><i class="ico i-play"></i> RESUME</button>
+    <button class="btn btn-ghost" data-act="restart"><i class="ico i-refresh"></i> Restart</button>
+    <button class="btn btn-ghost" data-act="settings"><i class="ico i-settings"></i> Settings</button>
+    <button class="btn btn-ghost" data-act="menu"><i class="ico i-home"></i> Main menu</button>
+  </div></div>
+
+  <div id="m-over" class="modal"><div class="sheet center over">
+    <p class="ft">FULL TIME</p>
+    <div class="board"><span id="go-home"></span><b id="go-line">0 - 0</b><span id="go-away"></span></div>
+    <small class="board-cap">GOALS · SAVES</small>
+    <div class="big-score" id="go-score">0</div>
+    <span id="go-newbest" class="newbest" hidden>NEW BEST</span>
+    <div class="go-stats">
+      <div><b id="go-goals">0</b><small>GOALS</small></div>
+      <div><b id="go-streak">0</b><small>BEST STREAK</small></div>
+      <div><b id="go-stars">+0</b><small>STARS</small></div>
+    </div>
+    <p id="go-challenge" class="strip challenge" hidden></p>
+    <div id="go-reward" class="go-reward"></div>
+    <button class="btn btn-primary" data-act="again"><i class="ico i-refresh"></i> PLAY AGAIN</button>
+    <div class="row2">
+      <button class="btn btn-blue" data-act="share-score"><i class="ico i-share"></i> CHALLENGE</button>
+      <button class="btn btn-ghost" data-act="menu"><i class="ico i-home"></i> MENU</button>
+    </div>
+    <p id="go-tip" class="tip"></p>
+  </div></div>
+
+  <div id="m-share" class="modal"><div class="sheet">
+    <div class="sheet-head"><h2>CHALLENGE FRIENDS</h2><button class="x-btn" data-act="close"><i class="ico i-close"></i></button></div>
+    <img id="share-preview" class="share-preview" alt="Your score card">
+    <div class="share-grid">
+      <button data-act="share-to" data-ch="facebook" class="sh fb"><i class="ico i-facebook"></i>Facebook</button>
+      <button data-act="share-to" data-ch="whatsapp" class="sh wa"><i class="ico i-whatsapp"></i>WhatsApp</button>
+      <button data-act="share-to" data-ch="viber" class="sh vb"><i class="ico i-viber"></i>Viber</button>
+      <button data-act="share-to" data-ch="copy" class="sh cp"><i class="ico i-link"></i>Copy link</button>
+      <button data-act="share-to" data-ch="download" class="sh dl"><i class="ico i-download"></i>Save image for Story</button>
+    </div>
+  </div></div>
+
+  <div id="m-lead" class="modal"><div class="sheet">
+    <div class="sheet-head"><h2>ALMOST THERE</h2></div>
+    <p class="muted">Where should we send your coupon? Used only for Goldstar offers.</p>
+    <form id="lead-form" class="lead-form">
+      <input name="name" placeholder="Your name" required autocomplete="name">
+      <input name="phone" placeholder="Mobile number (98XXXXXXXX)" required inputmode="tel" pattern="9[678][0-9]{8}" autocomplete="tel">
+      <label class="consent"><input type="checkbox" required> I agree to receive offers from Goldstar.</label>
+      <button class="btn btn-primary" type="submit">SHOW MY COUPON</button>
+    </form>
+  </div></div>
+
+  <div id="m-confirm" class="modal"><div class="sheet center">
+    <h2>RESET PROGRESS?</h2>
+    <p class="muted">Stars, boots, goals and your coupon on this phone will be deleted. This can't be undone.</p>
+    <button class="btn btn-danger" data-act="reset-yes">YES, RESET</button>
+    <button class="btn btn-ghost" data-act="close">CANCEL</button>
+  </div></div>
+
+  <div id="toast" class="toast" role="status"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

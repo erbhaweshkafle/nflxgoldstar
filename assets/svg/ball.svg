@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><clipPath id="c"><circle cx="50" cy="50" r="48"/></clipPath>
+<radialGradient id="s" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+<radialGradient id="h" cx=".32" cy=".26" r=".22"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="50" cy="50" r="48" fill="#fff"/>
+<g clip-path="url(#c)"><polygon points="50.00,21.00 35.73,10.64 41.18,-6.14 58.82,-6.14 64.27,10.64" fill="#D7182A"/><polygon points="77.58,41.04 83.03,24.27 100.66,24.27 106.11,41.04 91.85,51.40" fill="#0F1F3D"/><polygon points="67.05,73.46 84.68,73.46 90.13,90.23 75.86,100.60 61.60,90.23" fill="#D7182A"/><polygon points="32.95,73.46 38.40,90.23 24.14,100.60 9.87,90.23 15.32,73.46" fill="#0F1F3D"/><polygon points="22.42,41.04 8.15,51.40 -6.11,41.04 -0.66,24.27 16.97,24.27" fill="#D7182A"/><g stroke="#9aa3b5" stroke-width="1.6"><line x1="50.0" y1="34.0" x2="50.0" y2="19.0"/><line x1="67.6" y1="25.7" x2="78.2" y2="11.2"/><line x1="65.2" y1="45.1" x2="79.5" y2="40.4"/><line x1="78.5" y1="59.3" x2="95.7" y2="64.8"/><line x1="59.4" y1="62.9" x2="68.2" y2="75.1"/><line x1="50.0" y1="80.0" x2="50.0" y2="98.0"/><line x1="40.6" y1="62.9" x2="31.8" y2="75.1"/><line x1="21.5" y1="59.3" x2="4.3" y2="64.8"/><line x1="34.8" y1="45.1" x2="20.5" y2="40.4"/><line x1="32.4" y1="25.7" x2="21.8" y2="11.2"/></g>
+<polygon points="50.00,34.00 65.22,45.06 59.40,62.94 40.60,62.94 34.78,45.06" fill="#F5B800" stroke="#B07D00" stroke-width="1"/><path d="M50.00,42.00 L52.23,47.93 L58.56,48.22 L53.61,52.17 L55.29,58.28 L50.00,54.80 L44.71,58.28 L46.39,52.17 L41.44,48.22 L47.77,47.93Z" fill="#fff"/></g>
+<circle cx="50" cy="50" r="48" fill="url(#s)"/><circle cx="50" cy="50" r="48" fill="url(#h)"/>
+<circle cx="50" cy="50" r="47.5" fill="none" stroke="#1d2433" stroke-opacity=".5" stroke-width="1.2"/>
+</svg>
